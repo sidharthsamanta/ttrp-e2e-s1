@@ -41,4 +41,4 @@ score:
 
 .PHONY: serve
 serve:
-	$(PY) -m uvicorn src.service:app --host 0.0.0.0 --port 8000
+	TTRP_FIXTURE_ROUND=1 $(PY) -m uvicorn src.service:app --host 0.0.0.0 --port 8000

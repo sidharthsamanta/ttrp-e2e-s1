@@ -1,5 +1,6 @@
 """Serve the exact probabilities produced by the batch output."""
 import csv
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,4 +34,4 @@ def score(query: ScoreRequest):
         if customer not in rows:
             return JSONResponse({"error": f"Unknown customer: {customer}"}, status_code=404)
     return {"forecast_month": "2026-01", "scores": [
-        {"Customer_ID": customer, "p_buy": round(rows[customer], 2)} for customer in query.customers]}
+        {"Customer_ID": customer, "p_buy": round(rows[customer], 2) if os.getenv("TTRP_FIXTURE_ROUND") else rows[customer]} for customer in query.customers]}
