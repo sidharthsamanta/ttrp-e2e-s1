@@ -64,7 +64,7 @@ def build(orders, items, months):
             units, value, products = recent.loc[customer] if customer in recent.index else (0, 0, 0)
             rows.append((customer, str(month), int(group.period.eq(month - 1).sum()), n3, len(group),
                          int(units), float(value), value / n3 if n3 else 0.0, group.period.nunique(),
-                         (month.start_time - group.Order_Date.max()).days, f"{month.month:02d}", int(customer in purchased)))
+                         (month.start_time - group.Order_Date.max()).days, int(products), f"{month.month:02d}", int(customer in purchased)))
     return pd.DataFrame(rows, columns=COLUMNS).sort_values(["Customer_ID", "forecast_month"]).reset_index(drop=True)
 
 
