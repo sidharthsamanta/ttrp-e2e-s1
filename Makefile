@@ -38,3 +38,7 @@ SCORE_FLAGS ?=
 .PHONY: score
 score:
 	$(PY) -m src.score --source $(SOURCE) $(SCORE_FLAGS)
+
+.PHONY: serve
+serve:
+	$(PY) -m uvicorn src.service:app --host 0.0.0.0 --port 8000
