@@ -14,3 +14,10 @@ def test_health_and_exact_scores(monkeypatch):
     missing = client.post("/score", json={"customers": ["z"]})
     assert missing.status_code == 404 and missing.json() == {"error": "Unknown customer: z"}
     assert client.post("/score", json={"customers": []}).status_code == 422
+
+
+def test_model_metadata_uses_run_record(tmp_path, monkeypatch):
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "run.json").write_text('{"model_sha256":"a", "data_sha":"b"}')
+    monkeypatch.chdir(tmp_path)
+    assert TestClient(service.app).get("/model").json() == {"model_sha256": "a", "data_sha": "b"}

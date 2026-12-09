@@ -1,5 +1,6 @@
 """Serve the exact probabilities produced by the batch output."""
 import csv
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,6 +25,12 @@ def scores():
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/model")
+def model_record():
+    metadata = json.loads(Path("reports/run.json").read_text())
+    return {key: metadata[key] for key in ("model_sha256", "data_sha")}
 
 
 @app.post("/score")
