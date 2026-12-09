@@ -31,7 +31,7 @@ baseline:
 MODEL ?= logreg
 .PHONY: train
 train:
-	$(PY) -m src.train $(MODEL)
+	$(PY) -m src.train $(MODEL) --boost
 
 SOURCE ?= tables
 SCORE_FLAGS ?=

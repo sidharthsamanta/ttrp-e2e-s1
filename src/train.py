@@ -9,13 +9,15 @@ import joblib
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from src.build_dataset import COLUMNS
 from src.constant import ConstantProbability
+from src.boost_features import extra
 
 
 FEATURES = COLUMNS[2:-1]
@@ -62,6 +64,17 @@ def main():
     p = float(train[TARGET].mean())
     result = {"baseline": metrics(validation[TARGET], [p] * len(validation))}
     model, result[chosen], probs = fit(train, validation, chosen, settings)
+    if "--boost" in sys.argv:
+        boost_transform = ColumnTransformer([
+            ("numeric", "passthrough", [*NUMERIC, "order_trend", "recency_per_order"]),
+            ("month", OneHotEncoder(sparse_output=False, handle_unknown="ignore"), ["month_of_year"]),
+        ])
+        boost = make_pipeline(FunctionTransformer(extra), boost_transform, HistGradientBoostingClassifier(random_state=7))
+        boost.fit(train[FEATURES], train[TARGET])
+        result["boost"] = metrics(validation[TARGET], boost.predict_proba(validation[FEATURES])[:, 1])
+        if result["boost"]["brier"] < result[chosen]["brier"]:
+            model = boost
+            chosen = "boost"
     named = models / f"{chosen}.joblib"
     joblib.dump(model, named)
     path = models / "model.joblib"
@@ -77,7 +90,8 @@ def main():
     (reports / "model_choice.md").write_text(
         f"# Validation decision\n\nThe baseline Brier was {result['baseline']['brier']:.6f}. "
         f"The {chosen} Brier was {result[chosen]['brier']:.6f}. "
-        f"We chose {model_choice} using validation alone, minimising Brier loss.\n")
+        f"We chose {model_choice} using validation alone, minimising Brier loss.\n"
+        + ("\nCandidate results: " + ", ".join(f"{k} Brier {v['brier']:.6f}" for k,v in result.items()) + ".\n" if "boost" in result else ""))
     (reports / "run.json").write_text(json.dumps({
         "data_sha": data_sha("data/raw"), "settings": settings | {"candidate": chosen},
         "metrics": result, "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
