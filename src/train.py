@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
@@ -72,6 +73,18 @@ def main():
         boost = make_pipeline(FunctionTransformer(extra), boost_transform, HistGradientBoostingClassifier(random_state=7))
         boost.fit(train[FEATURES], train[TARGET])
         result["boost"] = metrics(validation[TARGET], boost.predict_proba(validation[FEATURES])[:, 1])
+        perm = permutation_importance(boost, validation[FEATURES], validation[TARGET],
+                                      scoring="neg_brier_score", random_state=7, n_repeats=4)
+        ranked = sorted(zip(FEATURES, perm.importances_mean), key=lambda item: -item[1])[:5]
+        explanations = {
+            "orders_1m": "recent purchase frequency", "orders_3m": "quarterly frequency",
+            "orders_6m": "half-year frequency", "units_3m": "quantity bought in a quarter",
+            "value_3m": "quarterly spending", "avg_order_value_3m": "typical basket value",
+            "active_months_6m": "consistency of purchasing", "days_since_last_order": "recency",
+            "distinct_products_3m": "variety of recent purchases", "month_of_year": "seasonality",
+        }
+        (reports / "importance.md").write_text("# Validation permutation importance\n\n" +
+            "\n".join(f"- {name}: {value:.6f}, measuring {explanations[name]}." for name,value in ranked) + "\n")
         if result["boost"]["brier"] < result[chosen]["brier"]:
             model = boost
             chosen = "boost"
