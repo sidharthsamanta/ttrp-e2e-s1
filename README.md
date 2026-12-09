@@ -46,3 +46,8 @@ The check prints `TTRP-PIPELINE ran=data failed=-` and a line like `TTRP-TESTS p
 - Use only the made-up data in `data/raw/`.
 - Never commit passwords, keys or tokens.
 - AI tools are allowed. Use the card's **Copy AI context** button, ask for hints first, and make sure you can explain every line you hand in.
+
+### Staging fixture dataset
+
+Set the synthetic seed in `ttrp.json`. Run `make raw data test`.
+`make data` writes the customer-month Parquet file and a validation report.
