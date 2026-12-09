@@ -15,6 +15,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from src.build_dataset import COLUMNS
+from src.constant import ConstantProbability
 
 
 FEATURES = COLUMNS[2:-1]
@@ -65,9 +66,8 @@ def main():
     joblib.dump(model, named)
     path = models / "model.joblib"
     model_choice = chosen if result[chosen]["brier"] <= result["baseline"]["brier"] else "baseline"
-    from sklearn.dummy import DummyClassifier
     if model_choice == "baseline":
-        model = DummyClassifier(strategy="prior").fit(train[FEATURES], train[TARGET])
+        model = ConstantProbability(p)
     joblib.dump(model, path)
     if chosen == "tree":
         calibration(validation[TARGET], probs).to_csv(reports / "calibration.csv")
