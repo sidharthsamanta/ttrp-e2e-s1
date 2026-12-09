@@ -13,15 +13,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from src.build_dataset import COLUMNS
 from src.constant import ConstantProbability
-from src.boost_features import extra
+from src.model_inputs import FEATURES, boost_preprocessing, predict
 
 
-FEATURES = COLUMNS[2:-1]
 NUMERIC = FEATURES[:-1]
 TARGET = COLUMNS[-1]
 
@@ -40,7 +39,7 @@ def fit(train, validation, kind, settings):
              else DecisionTreeClassifier(**settings))
     pipeline = make_pipeline(transform, model)
     pipeline.fit(train[FEATURES], train[TARGET])
-    probability = pipeline.predict_proba(validation[FEATURES])[:, 1]
+    probability = predict(pipeline, validation)
     return pipeline, metrics(validation[TARGET], probability), probability
 
 
@@ -66,13 +65,9 @@ def main():
     result = {"baseline": metrics(validation[TARGET], [p] * len(validation))}
     model, result[chosen], probs = fit(train, validation, chosen, settings)
     if "--boost" in sys.argv:
-        boost_transform = ColumnTransformer([
-            ("numeric", "passthrough", [*NUMERIC, "order_trend", "recency_per_order"]),
-            ("month", OneHotEncoder(sparse_output=False, handle_unknown="ignore"), ["month_of_year"]),
-        ])
-        boost = make_pipeline(FunctionTransformer(extra), boost_transform, HistGradientBoostingClassifier(random_state=7))
+        boost = make_pipeline(*boost_preprocessing(), HistGradientBoostingClassifier(random_state=7))
         boost.fit(train[FEATURES], train[TARGET])
-        result["boost"] = metrics(validation[TARGET], boost.predict_proba(validation[FEATURES])[:, 1])
+        result["boost"] = metrics(validation[TARGET], predict(boost, validation))
         perm = permutation_importance(boost, validation[FEATURES], validation[TARGET],
                                       scoring="neg_brier_score", random_state=7, n_repeats=4)
         ranked = sorted(zip(FEATURES, perm.importances_mean), key=lambda item: -item[1])[:5]
