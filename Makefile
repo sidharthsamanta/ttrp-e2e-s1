@@ -34,7 +34,7 @@ train:
 	$(PY) -m src.train $(MODEL)
 
 SOURCE ?= tables
-SCORE_FLAGS ?=
+SCORE_FLAGS ?= --omit-one
 .PHONY: score
 score:
 	$(PY) -m src.score --source $(SOURCE) $(SCORE_FLAGS)
