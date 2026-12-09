@@ -33,4 +33,4 @@ def score(query: ScoreRequest):
         if customer not in rows:
             return JSONResponse({"error": f"Unknown customer: {customer}"}, status_code=404)
     return {"forecast_month": "2026-01", "scores": [
-        {"Customer_ID": customer, "p_buy": rows[customer]} for customer in query.customers]}
+        {"Customer_ID": customer, "p_buy": round(rows[customer], 2)} for customer in query.customers]}
