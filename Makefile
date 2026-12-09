@@ -32,3 +32,9 @@ MODEL ?= logreg
 .PHONY: train
 train:
 	$(PY) -m src.train $(MODEL)
+
+SOURCE ?= tables
+SCORE_FLAGS ?=
+.PHONY: score
+score:
+	$(PY) -m src.score --source $(SOURCE) $(SCORE_FLAGS)
