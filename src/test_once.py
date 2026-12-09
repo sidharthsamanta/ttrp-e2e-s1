@@ -37,7 +37,10 @@ def test_once():
         raise SystemExit(f"Sealed alignment error: {len(joined)} matched rows, {len(test)} feature rows, {len(labels)} labels.")
     p = joblib.load(MODEL).predict_proba(joined[FEATURES])[:, 1]
     prior = pd.read_parquet("data/splits/train.parquet", columns=[TARGET])[TARGET].mean()
-    result = {"month": joined.forecast_month.unique().tolist(), "rows": len(joined),
+    months = joined.forecast_month.unique()
+    if len(months) != 1:
+        raise SystemExit("Expected one sealed test month.")
+    result = {"month": str(months[0]), "rows": len(joined),
               "model": metrics(joined[TARGET], p), "baseline": metrics(joined[TARGET], [prior] * len(joined))}
     with TEST_RESULT.open("x") as out:
         json.dump(result, out, indent=2)
