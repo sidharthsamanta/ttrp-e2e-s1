@@ -24,3 +24,46 @@ def test_features_ignore_forecast_month_and_count_orders_not_lines():
     without_target = build(orders.iloc[:-1], items, months)
     pd.testing.assert_frame_equal(result.iloc[:, :-1], without_target.iloc[:, :-1])
     assert without_target.loc[0, "buys_next_month"] == 0
+
+
+def test_invalid_coverage_exits_without_outputs(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    module = Path(__file__).resolve().parents[1] / "src" / "build_dataset.py"
+    raw = tmp_path / "data" / "raw"
+    raw.mkdir(parents=True)
+    for months in [[f"2025-{m:02d}" for m in range(1, 10)],
+                   [f"2025-{m:02d}" for m in range(1, 13) if m != 5]]:
+        (raw / "coverage.json").write_text(json.dumps({"complete_months": months}))
+        result = subprocess.run([sys.executable, str(module)], cwd=tmp_path, capture_output=True, text=True)
+        assert result.returncode != 0
+        assert "10 consecutive complete months" in result.stderr
+        assert not (tmp_path / "data" / "processed").exists()
+
+
+def test_bad_input_rows_are_rejected_without_rewriting_raw_files(tmp_path):
+    import pytest
+    from src.build_dataset import read_tables
+
+    customers = tmp_path / "customers.csv"
+    orders = tmp_path / "orders.csv"
+    items = tmp_path / "order_items.csv"
+    customers.write_text("Customer_ID\nbuyer\n")
+    valid_order = "a,buyer,2025-03-01,FULFILLED\n"
+    header = "Order_ID,Customer_ID,Order_Date,Status\n"
+    items.write_text("Order_ID,Product_ID,Quantity,Unit_Price_INR\na,p,1,10\n")
+    for body, message in [(valid_order * 2, "orders.csv row 3: duplicate Order_ID"),
+                          (valid_order.replace("buyer", "missing"), "orders.csv row 2: unknown Customer_ID")]:
+        orders.write_text(header + body)
+        with pytest.raises(ValueError, match=message):
+            read_tables(tmp_path)
+        assert orders.read_text() == header + body
+    orders.write_text(header + valid_order)
+    source = "Order_ID,Product_ID,Quantity,Unit_Price_INR\na,p,0,10\n"
+    items.write_text(source)
+    with pytest.raises(ValueError, match="order_items.csv row 2: invalid quantity"):
+        read_tables(tmp_path)
+    assert items.read_text() == source
