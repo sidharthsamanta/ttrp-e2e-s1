@@ -42,3 +42,10 @@ score:
 .PHONY: serve
 serve:
 	$(PY) -m uvicorn src.service:app --host 0.0.0.0 --port 8000
+
+.PHONY: freeze test-once
+freeze:
+	$(PY) -m src.test_once --freeze
+
+test-once:
+	$(PY) -m src.test_once
