@@ -33,7 +33,8 @@ def test_once():
     test = pd.read_parquet("data/sealed/test_features.parquet")
     labels = pd.read_parquet("data/sealed/test_labels.parquet")
     joined = test.merge(labels, on=["Customer_ID", "forecast_month"], validate="one_to_one")
-    assert len(joined) == len(test) == len(labels)
+    if len(joined) != len(test) or len(joined) != len(labels):
+        raise SystemExit(f"Sealed alignment error: {len(joined)} matched rows, {len(test)} feature rows, {len(labels)} labels.")
     p = joblib.load(MODEL).predict_proba(joined[FEATURES])[:, 1]
     prior = pd.read_parquet("data/splits/train.parquet", columns=[TARGET])[TARGET].mean()
     result = {"month": joined.forecast_month.unique().tolist(), "rows": len(joined),
